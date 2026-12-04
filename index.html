@@ -166,7 +166,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=(n,d=3)=>n==null||isNaN(n)?'–':Number(n).toLocaleString('ko-KR',{maximumFractionDigits:d});
 const r3=n=>Math.round(n*1000)/1000;
 // ▼ 바깥 페이지(GitHub Pages)에 올릴 때만 구글 웹앱 주소를 넣으세요. 구글 웹앱 안에서는 비워 둬도 돼요.
-const API_URL='여기에_구글_웹앱_주소_붙여넣기';
+const API_URL='https://script.google.com/macros/s/AKfycbxz4AFJKD1pKGl5P0Zb-zONYSAo3fXNGy7oHhjEqwk9G_vIY_OKp38YFrWFwer41VEzfA/exec';
 const IN_GAS=typeof google!=='undefined'&&google.script&&google.script.run;
 const run=(fn,...a)=>IN_GAS
   ?new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a))
