@@ -167,6 +167,9 @@ details.gdet ul{margin:6px 0 0;padding-left:18px}
 .flow .arr{color:var(--mute);font-size:18px}
 .flow .one{display:flex;align-items:center;gap:12px;background:var(--blue);color:#fff;border-radius:14px;padding:10px 16px;font-weight:800;font-size:17px}
 .flow .one svg{width:26px;height:26px}.flow .one small{display:block;font-weight:500;font-size:13px;opacity:.85}
+.flow .one .ot{display:flex;flex-direction:column;gap:6px}
+.ochips{display:flex;flex-wrap:wrap;gap:6px}.ochips span{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 10px 3px 7px;font-size:13px;font-weight:700}
+.ochips svg{width:15px!important;height:15px!important}
 .flow .one .aio2{margin-left:auto;background:#ffd60a;color:#141414;border-radius:999px;padding:3px 10px;font-size:13px;letter-spacing:.04em;white-space:nowrap}
 .flow .note{font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}.flow .new .note{color:var(--blue);font-weight:600}
 .ways{max-width:1180px;margin:26px auto 0}
@@ -824,15 +827,18 @@ const IC={
  phone:sv('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>'),
  mic:sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
  pad:sv('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h.01M12 8h.01M16 8h.01M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'),
- cam:sv('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')
+ cam:sv('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+ chart:sv('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),
+ pin:sv('<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>'),
+ sheet:sv('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>')
 };
 function heroArt(){
   // ① 도면에서 계량기 선택 → ② 말로 입력 → ③ 엑셀 자동 입력
   const pill=(x,y,n,t,w)=>'<g transform="translate('+x+' '+y+')"><rect width="'+w+'" height="26" rx="13" fill="#ffd60a"/><circle cx="13" cy="13" r="9" fill="#141414"/><text x="13" y="17.5" text-anchor="middle" font-size="12" font-weight="900" fill="#ffd60a">'+n+'</text><text x="28" y="18" font-size="12.5" font-weight="800" fill="#141414">'+t+'</text></g>';
   const wav=[8,16,24,12,20,10];
-  return '<svg viewBox="0 0 480 350" aria-hidden="true">'+
+  return '<svg viewBox="0 0 480 392" aria-hidden="true">'+
   '<defs><linearGradient id="ph3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26304a"/><stop offset="1" stop-color="#0e1424"/></linearGradient>'+
-  '<marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd60a"/></marker></defs>'+
+  '<marker id="ah3" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd60a"/></marker></defs>'+
   // 핸드폰
   '<rect x="128" y="8" width="168" height="334" rx="28" fill="url(#ph3)"/><rect x="137" y="22" width="150" height="306" rx="18" fill="#fff"/>'+
   '<rect x="137" y="22" width="150" height="28" rx="18" fill="#eef2ff"/><rect x="137" y="36" width="150" height="14" fill="#eef2ff"/><text x="149" y="41" font-size="11.5" font-weight="800" fill="#1f4fd6">4층 도면</text>'+
@@ -840,7 +846,7 @@ function heroArt(){
   '<rect x="147" y="58" width="130" height="132" fill="#f7f9fc" stroke="#b9c3d6" stroke-width="2"/>'+
   '<path d="M147 110h52v80 M199 58v34h78 M230 92v98 M199 150h31" fill="none" stroke="#b9c3d6" stroke-width="2"/>'+
   '<rect x="153" y="64" width="40" height="40" fill="#e6ecf6"/><rect x="236" y="98" width="35" height="40" fill="#e6ecf6"/>'+
-  [[170,84,1],[215,74,1],[258,72,1],[176,168,1],[255,170,0]].map(d=>'<circle cx="'+d[0]+'" cy="'+d[1]+'" r="8" fill="'+(d[2]?'#1f4fd6':'#ffd60a')+'" stroke="'+(d[2]?'#11307f':'#9a7b00')+'" stroke-width="2"/>'+(d[2]?'<path d="M'+(d[0]-3.4)+' '+d[1]+'l2.3 2.5 4.4-4.8" stroke="#fff" stroke-width="2" fill="none"/>':'')).join('')+
+  [[170,84,'19'],[215,74,'40'],[258,72,'41'],[176,168,'44'],[255,170,'42']].map(d=>'<circle cx="'+d[0]+'" cy="'+d[1]+'" r="9.5" fill="#fff" stroke="#1f4fd6" stroke-width="2"/><text x="'+d[0]+'" y="'+(d[1]+3.4)+'" text-anchor="middle" font-size="9.5" font-weight="900" fill="#11307f">'+d[2]+'</text>').join('')+
   // 선택한 계량기 (38번) + 누르는 손가락
   '<circle cx="214" cy="128" r="22" fill="#ffd60a" opacity=".25"/><circle cx="214" cy="128" r="14" fill="none" stroke="#ffd60a" stroke-width="3"/>'+
   '<circle cx="214" cy="128" r="10" fill="#ffd60a" stroke="#9a7b00" stroke-width="2"/><text x="214" y="132" text-anchor="middle" font-size="10" font-weight="900" fill="#141414">38</text>'+
@@ -857,7 +863,7 @@ function heroArt(){
   '<g transform="translate(0 224)"><rect width="132" height="50" rx="16" fill="#fff"/><path d="M132 18l14 8-14 8z" fill="#fff"/>'+
   '<text x="66" y="31" text-anchor="middle" font-size="14.5" font-weight="800" fill="#11307f">“사천이백십 점 삼”</text></g>'+
   // 엑셀 시트
-  '<path d="M290 302 C 326 302, 330 232, 344 214" fill="none" stroke="#ffd60a" stroke-width="3" stroke-dasharray="6 6" marker-end="url(#ah3)"/>'+
+  '<path d="M274 303 H306 Q314 303 314 295 V159 Q314 151 322 151 H330" fill="none" stroke="#ffd60a" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#ah3)"/>'+
   '<g transform="translate(334 64)"><rect width="140" height="150" rx="12" fill="#fff"/><rect width="140" height="26" rx="12" fill="#1e7d45"/><rect y="14" width="140" height="12" fill="#1e7d45"/>'+
   '<text x="12" y="18" font-size="11" font-weight="800" fill="#fff">12월 검침 시트.xlsx</text>'+
   [0,1,2,3,4].map(k=>{const y=34+k*22;return '<line x1="0" x2="140" y1="'+(y+18)+'" y2="'+(y+18)+'" stroke="#e5e9f0"/><text x="10" y="'+(y+12)+'" font-size="9.5" fill="#8a94a6">'+(36+k)+'</text>'+
@@ -867,24 +873,30 @@ function heroArt(){
   // 단계 표시
   pill(0,112,'1','도면에서 선택',118)+'<path d="M118 125h74" stroke="#ffd60a" stroke-width="2" stroke-dasharray="3 4"/>'+
   pill(0,190,'2','말로 입력',96)+
-  pill(334,224,'3','엑셀 자동 입력',124)+
+  pill(334,30,'3','엑셀 자동 입력',124)+
+  '<path d="M404 216v18" stroke="#ffd60a" stroke-width="4.5" marker-end="url(#ah3)"/>'+
+  '<g transform="translate(334 242)"><rect width="140" height="110" rx="12" fill="#fff"/>'+
+  '<text x="12" y="20" font-size="11" font-weight="800" fill="#11307f">GDC 층별</text><text x="128" y="20" text-anchor="end" font-size="10" font-weight="800" fill="#c2410c">전월비 ▲3.1%</text>'+
+  [['4층',34,20],['3층',28,9],['2층',38,12]].map((b,k)=>{const x=22+k*40,base=94;return '<rect x="'+x+'" y="'+(base-b[1])+'" width="22" height="'+b[1]+'" fill="#1f4fd6"/><rect x="'+x+'" y="'+(base-b[1]-b[2])+'" width="22" height="'+b[2]+'" fill="#f08c00"/><text x="'+(x+11)+'" y="106" text-anchor="middle" font-size="9" fill="#5d6672">'+b[0]+'</text>';}).join('')+
+  '<line x1="14" x2="128" y1="94" y2="94" stroke="#cfd6e4"/></g>'+
+  pill(334,360,'4','비교 분석 자동',124)+
   '</svg>';
 }
 function heroHtml(p,nm,rd,cta){
   return '<section class="band"><div class="hero"><div>'+
    '<p class="kick">갤럭시아디바이스 · 전력량계 검침</p>'+
-   '<p class="stop">불필요한 3단계 전기검침은 <span class="stopb">STOP</span></p>'+
+   '<p class="stop">불필요한 4단계 전기검침은 <span class="stopb">STOP</span></p>'+
    '<h2>핸드폰 입력 한번으로<br><em>ALL IN ONE !</em></h2>'+
-   '<p class="lead">검침표 출력, 수기 작성, PC 입력까지 3단계를 <b>핸드폰 입력 한 번</b>으로 끝내요. 도면에서 계량기를 누르고 말하면 <b>엑셀 검침 시트까지 자동으로</b> 들어가요.</p>'+
+   '<p class="lead">검침표 출력, 수기 작성, PC 입력, 사용량 비교 분석까지 4단계를 <b>핸드폰 입력 한 번</b>으로 끝내요. 도면에서 계량기를 누르고 말하면 <b>엑셀 반영과 GDC 사용량 비교까지 자동으로</b> 돼요.</p>'+
    '<div class="cta">'+cta+'</div>'+
    '<div class="now">'+esc(nm)+'월 검침 · 입력 '+p.done+'/'+p.total+' · 검침일 '+(rd?rd.m+'/'+rd.d:'<span class="up">미입력</span>')+'</div>'+
    '</div><div class="art">'+heroArt()+'</div></div></section>'+
    '<section class="flow">'+
     '<div class="row old"><div class="lab">기존 방식<small>종이 검침표</small></div><div class="steps">'+
-      '<span class="st">'+IC.print+'<span><small>1단계</small>검침표 출력</span></span><span class="arr">→</span><span class="st">'+IC.pen+'<span><small>2단계</small>수기 작성</span></span><span class="arr">→</span><span class="st">'+IC.pc+'<span><small>3단계</small>PC 엑셀파일 입력</span></span></div>'+
-      '<div class="note">3단계 · 같은 일을 두 번</div></div>'+
+      '<span class="st">'+IC.print+'<span><small>1단계</small>검침표 출력</span></span><span class="arr">→</span><span class="st">'+IC.pen+'<span><small>2단계</small>수기 작성</span></span><span class="arr">→</span><span class="st">'+IC.pc+'<span><small>3단계</small>PC 엑셀파일 입력</span></span><span class="arr">→</span><span class="st">'+IC.chart+'<span><small>4단계</small>GDC 전기사용량 비교 분석</span></span></div>'+
+      '<div class="note">4단계 · 같은 일을 두 번</div></div>'+
     '<div class="row new"><div class="lab">개선 방식<small>검침 프로그램</small></div>'+
-      '<div class="one">'+IC.phone+'<div>핸드폰 하나로 끝<small>위치 확인 · 입력 · 엑셀 반영까지 한 번에</small></div><span class="aio2">ALL IN ONE</span></div>'+
+      '<div class="one">'+IC.phone+'<div class="ot">핸드폰 하나로 끝<div class="ochips"><span>'+IC.pin+'위치 확인</span><span>'+IC.mic+'말로 입력</span><span>'+IC.sheet+'엑셀 반영</span><span>'+IC.chart+'비교 분석</span></div></div><span class="aio2">ALL IN ONE</span></div>'+
       '<div class="note">1단계 · 핸드폰만 챙기면 끝</div></div>'+
    '</section>'+
    '<section class="ways"><h3>입력은 이렇게</h3><div class="wgrid">'+
