@@ -184,6 +184,7 @@ details.gdet ul{margin:6px 0 0;padding-left:18px}
 .way.v h4{font-size:21px;color:var(--blue)}
 .say{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .say .q{background:var(--bg);border:1.5px solid var(--blue);border-radius:16px 16px 16px 4px;padding:8px 12px;font-weight:700}
+.say .qs{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.say .or{font-size:12px;color:var(--mute);padding-left:12px}
 .say .to{color:var(--mute)}.say .a{font-size:24px;font-weight:800;color:var(--blue)}
 .stats{max-width:1180px;margin:22px auto 28px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .stats div{background:var(--panel);border-radius:14px;padding:12px 14px}
@@ -860,8 +861,10 @@ function heroArt(){
   wav.map((h,k)=>'<rect x="'+(246+k*5)+'" y="'+(252-h/2)+'" width="3" height="'+h+'" rx="1.5" fill="#1f4fd6" opacity=".5"/>').join('')+
   '<rect x="152" y="288" width="120" height="30" rx="9" fill="#fff" stroke="#1f4fd6" stroke-width="2"/><text x="212" y="309" text-anchor="middle" font-size="17" font-weight="800" fill="#11307f">4,210.3</text>'+
   // 말풍선 (말로 입력)
-  '<g transform="translate(0 224)"><rect width="132" height="50" rx="16" fill="#fff"/><path d="M132 18l14 8-14 8z" fill="#fff"/>'+
-  '<text x="66" y="31" text-anchor="middle" font-size="14.5" font-weight="800" fill="#11307f">“사이일공 점 삼”</text></g>'+
+  '<g transform="translate(0 220)"><rect width="132" height="70" rx="16" fill="#fff"/><path d="M132 26l14 8-14 8z" fill="#fff"/>'+
+  '<text x="66" y="27" text-anchor="middle" font-size="14.5" font-weight="800" fill="#11307f">“사천이백십 점 삼”</text>'+
+  '<text x="66" y="42" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8a94a6">또는</text>'+
+  '<text x="66" y="59" text-anchor="middle" font-size="14.5" font-weight="800" fill="#11307f">“사이일공 점 삼”</text></g>'+
   // 엑셀 시트
   '<path d="M274 303 H306 Q314 303 314 295 V159 Q314 151 322 151 H330" fill="none" stroke="#ffd60a" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#ah3)"/>'+
   '<g transform="translate(334 64)"><rect width="140" height="150" rx="12" fill="#fff"/><rect width="140" height="26" rx="12" fill="#1e7d45"/><rect y="14" width="140" height="12" fill="#1e7d45"/>'+
@@ -901,7 +904,7 @@ function heroHtml(p,nm,rd,cta){
    '</section>'+
    '<section class="ways"><h3>입력은 이렇게</h3><div class="wgrid">'+
     '<div class="way v"><span class="rk">1순위</span><h4>'+IC.mic+'말로 입력</h4><p>계량기를 누르고 <b>말로 입력</b>을 눌러 숫자를 말하면 바로 들어가요. 손이 자유롭고 가장 빨라요.</p>'+
-      '<div class="say"><span class="q">“사천이백십 점 삼”</span><span class="to">→</span><span class="a">4,210.3</span></div></div>'+
+      '<div class="say"><div class="qs"><span class="q">“사천이백십 점 삼”</span><span class="or">또는</span><span class="q">“사이일공 점 삼”</span></div><span class="to">→</span><span class="a">4,210.3</span></div></div>'+
     '<div class="way"><span class="rk">2순위</span><h4>'+IC.pad+'직접 입력</h4><p>숫자 키패드로 바로 입력해요. 시끄러운 곳에서 편해요.</p></div>'+
     '<div class="way"><span class="rk">3순위</span><h4>'+IC.cam+'사진으로 입력</h4><p>계량기를 찍으면 AI가 숫자를 읽어 넣어요. 사진은 검침 근거로 자동 보관돼요.</p></div>'+
    '</div></section>'+
