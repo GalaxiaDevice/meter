@@ -67,6 +67,12 @@ main{padding:12px max(4vw,14px) 120px;max-width:1240px;margin:0 auto}
 .cfm h3{margin:0 0 8px;font-size:18px}.cfm .b{font-size:15px;line-height:1.6}.cfm ul{margin:8px 0 0;padding-left:20px}
 .cfm .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.cfm .acts .btn{min-width:84px}
 .btn.danger{background:#c2410c;border-color:#c2410c;color:#fff}
+.lockbar{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#1e293b;color:#fff;padding:10px max(4vw,16px);font-size:15px}
+.lockbar b{font-weight:700}.lockbar .btn{background:#fff;color:#1e293b;border-color:#fff;padding:6px 12px;min-height:0}
+.sheet.locked .inrow,.sheet.locked [data-ovt],.sheet.locked [data-useit],.sheet.locked [data-ovbox],.sheet.locked .phr,.sheet.locked .vbox{display:none!important}
+.sheet.locked input.num{background:#f1f3f6;color:#475467}
+.lknote{background:#eef2ff;color:#1e293b;border-radius:10px;padding:9px 12px;margin:10px 0 4px;font-size:14px}
+.cfm input.num{width:100%;margin-top:12px}.cfm .er{color:#b42318;font-size:14px;margin:8px 0 0}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:18px 18px 0 0;max-height:88vh;overflow:auto;padding:16px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.2);max-width:640px;margin:0 auto}
 .sheet h2{margin:0;font-size:19px}
 .shead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
@@ -240,6 +246,7 @@ details.gdet ul{margin:6px 0 0;padding-left:18px}
   <div class="date"><label for="rd">이번 검침일</label><input type="date" id="rd"><button class="btn" id="today" type="button">오늘</button></div>
   <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptxt">0/0</span></div>
 </header>
+<div class="lockbar" id="lockbar" hidden><span>🔒 <b>입력 잠금 중</b> · 검침값을 볼 수만 있어요</span><button class="btn" type="button" id="unlockTop">잠금 해제</button></div>
 <nav class="tabs" id="tabs" role="tablist"></nav>
 <main id="main"><div class="empty">불러오는 중…</div></main>
 <div class="scrim" id="scrim" hidden></div>
@@ -280,7 +287,7 @@ function fromServer(d){
   const meters={},readings={};
   for(const m of d.meters){meters[m.no]=m;readings[m.no]={v:m.cur};}
   if(!d.adminSet){adminOk=true;}else if(S&&!S.adminSet){adminOk=false;}
-  return {undo:d.undo||null,sheet:d.sheet,sheetUrl:d.sheetUrl,prevDate:d.prevDate,readDate:d.readDate,adminSet:!!d.adminSet,meters,readings};
+  return {locked:!!d.locked,undo:d.undo||null,sheet:d.sheet,sheetUrl:d.sheetUrl,prevDate:d.prevDate,readDate:d.readDate,adminSet:!!d.adminSet,meters,readings};
 }
 const M=no=>S&&S.meters&&S.meters[no];
 // 예전에 저장된 위치에서 한 자리에 묶여 있던 계량기를 따로 떼어 냄
@@ -316,6 +323,7 @@ async function pump(){
   try{await run(job.fn,PIN,...job.args);failed=false;}
   catch(e){
     if(String(e&&e.message||e).includes('PIN_REQUIRED')){writing=false;askPin();return;}
+    if(String(e&&e.message||e).includes('INPUT_LOCKED')){q.clear();writing=false;setSync('입력 잠금 중 — 저장 안 됨');lockedHit();return;}
     try{await new Promise(r=>setTimeout(r,1200));await run(job.fn,PIN,...job.args);failed=false;}
     catch(e2){failed=true;if(!q.has(key))q.set(key,job);}
   }
@@ -356,6 +364,7 @@ function render(){
   $('#subt').textContent='전월 검침일 '+(S.prevDate?S.prevDate.replace(/-/g,'.'):'–')+' · 계량기 번호를 눌러 입력';
   const rd=$('#rd'); if(document.activeElement!==rd) rd.value=S.readDate||'';
   const p=progress(); $('#ptxt').textContent='입력 '+p.done+'/'+p.total; $('#pbar').style.width=(p.total?p.done/p.total*100:0)+'%';
+  $('#lockbar').hidden=!S.locked; rd.disabled=!!S.locked; $('#today').disabled=!!S.locked;
   renderTabs(); renderMain();
   if(sheetNos) refreshSheet();
 }
@@ -444,10 +453,12 @@ function openSheet(nos,focusNo){
     '<input class="num" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-in="'+no+'" placeholder="당월 검침값" aria-label="'+no+'번 당월 검침값"'+(u?' hidden':'')+'>'+
     '<div class="res" data-res'+(u?' hidden':'')+'></div>'+(u?'':'<button class="link" type="button" data-cmp="'+no+'">전월·동월 비교 보기</button>')+'</div>';}).join('')+
     '<div class="sfoot"><button class="btn pri" type="button" data-next>다음 미입력 계량기 →</button></div>';
+  sh.classList.toggle('locked',!!S.locked);
+  if(S.locked){sh.querySelector('.shead').insertAdjacentHTML('afterend','<div class="lknote">🔒 입력이 잠겨 있어 값을 바꿀 수 없어요. 고치려면 관리자가 잠금을 풀어야 해요.</div>');sh.querySelectorAll('input.num').forEach(i=>{i.readOnly=true;});}
   refreshSheet(true);
   nos.forEach(showPhr);
   const t=sh.querySelector('[data-in="'+(focusNo||nos.find(n=>active(n)&&curOf(n)==null)||nos[0])+'"]');
-  if(t&&!t.hidden){t.closest('.card').classList.add('cur');setTimeout(()=>t.focus(),60);}
+  if(t&&!t.hidden){t.closest('.card').classList.add('cur');if(!S.locked)setTimeout(()=>t.focus(),60);}
 }
 function refreshSheet(first){
   const sh=$('#sheet');
@@ -467,6 +478,7 @@ function refreshSheet(first){
 function closeSheet(){if(srOn){try{srOn.abort();}catch(e){}srOn=null;}sheetNos=null;$('#sheet').hidden=true;$('#scrim').hidden=true;$('#sheet').innerHTML='';}
 const timers={};
 function onInput(el){
+  if(S&&S.locked) return;
   const no=+(el.dataset.in||el.dataset.ov),isOv=!!el.dataset.ov;
   const raw=el.value.replace(/,/g,'').trim();
   const val=raw===''?null:/[가-힣]/.test(raw)?parseKoNum(raw):Number(raw);
@@ -975,7 +987,7 @@ function renderGuide(){
   '<li><b>말로 입력</b>을 누르고 「사천이백십 점 삼」이나 「사 이 일 공 점 삼」처럼 말하면 4,210.3으로 들어가요.</li>'+
   '<li>계량기를 교체해 전월값이 달라졌으면 입력창의 <b>전월값 수정</b>을 누르세요.</li>'+
   '<li>도면의 번호 위치가 실제와 다르면 <b>위치 편집</b>(관리자)으로 끌어서 옮기고 저장하세요.</li>'+
-  '<li>마감·엑셀 탭과 위치 편집은 <b>관리자 비밀번호</b>가 필요해요. 다 쓰고 나면 <b>관리자 잠그기</b>를 누르세요.</li>'+
+  '<li>검침이 끝나면 마감·엑셀 탭에서 <b>입력 잠금</b>을 걸어 두면 마감 전까지 값이 바뀌지 않아요 (잠그기·풀기는 관리자 비밀번호).</li><li>마감·엑셀 탭과 위치 편집은 <b>관리자 비밀번호</b>가 필요해요. 다 쓰고 나면 <b>관리자 잠그기</b>를 누르세요.</li>'+
   '<li>도면이 복잡하면 <b>검침값 숨기기</b>를 누르거나 ＋ 버튼으로 확대하세요.</li>'+
   '<li>다른 기기에서 입력한 값은 30초 안에 자동으로 보여요.</li></ul></div>'+
   '<label class="gskip"><input type="checkbox" id="gSkip"'+(skip?' checked':'')+'> 다음부터는 이 화면 대신 도면부터 열기</label></div>';
@@ -990,6 +1002,8 @@ function renderClose(){
   '<div class="step"><h3>1. 입력 상태 확인</h3><p>시트: <a class="lk" target="_blank" href="'+esc(S.sheetUrl)+'">'+esc(S.sheet)+'</a> · 검침일 <b>'+(rd?rd.y+'. '+rd.m+'. '+rd.d:'입력 안 됨')+'</b> · 입력 '+p.done+'/'+p.total+'</p>'+
   (missing.length?'<div class="note w">미입력 '+missing.length+'개: '+missing.join(', ')+'번</div>':'<div class="note">모든 계량기를 입력했어요.</div>')+
   (warns.length?'<div class="note w">확인 필요 '+warns.length+'개: '+warns.map(n=>'No.'+n+' '+esc(status(n).w)).join(' / ')+'</div>':'')+'</div>'+
+  '<div class="step"><h3>입력 잠금 '+(S.locked?'<span class="tag">잠김</span>':'')+'</h3><p>'+(S.locked?'지금 <b>입력이 잠겨 있어요</b>. 현장에서 검침값을 바꿀 수 없어요. 고칠 게 있으면 잠금을 풀어 주세요.':'검침값 확인이 끝났으면 잠가 두세요. 마감 전까지 누가 실수로 값을 바꾸는 걸 막아요. 잠그기·풀기 모두 관리자 비밀번호가 필요해요.')+'</p>'+
+  '<button class="btn'+(S.locked?'':' pri')+'" type="button" id="lockBtn"'+(busy?' disabled':'')+'>'+(S.locked?'🔓 잠금 해제':'🔒 입력 잠그기')+'</button></div>'+
   '<div class="step"><h3>2. 전기요금 입력</h3><p>구글 시트에서 이번 달 고지서 금액을 M48(전기요금)·M49(전력기금)에 입력하세요. 법인별 배분은 시트 수식이 계산해요.</p><a class="lk" target="_blank" href="'+esc(S.sheetUrl)+'">구글 시트 열기</a></div>'+
   '<div class="step"><h3>3. 엑셀 파일로 저장 (필요할 때)</h3><p>이번 달 시트만 떼어 「'+(rd?(rd.y%100)+'년'+rd.m+'월':'○○년○월')+' 전기료(업체별).xlsx」로 구글 시트와 같은 폴더에 저장해요.</p>'+
   '<button class="btn pri" type="button" id="mk"'+(busy?' disabled':'')+'>엑셀 파일 만들기</button> <span id="mkmsg" class="own">'+(busy==='mk'?'만드는 중…':'')+'</span></div>'+
@@ -1035,6 +1049,22 @@ function askConfirm(o){return new Promise(res=>{const d=document.createElement('
   d.innerHTML='<div class="box"><h3>'+esc(o.title)+'</h3><div class="b">'+o.body+'</div><div class="acts"><button class="btn" type="button" data-c="0">취소</button><button class="btn '+(o.danger?'danger':'pri')+'" type="button" data-c="1">'+esc(o.ok||'확인')+'</button></div></div>';
   const done=v=>{d.remove();res(v);};d.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)done(b.dataset.c==='1');else if(e.target===d)done(false);});
   document.body.appendChild(d);setTimeout(()=>d.querySelector('[data-c="0"]').focus(),30);});}
+function askPw(o){return new Promise(res=>{const d=document.createElement('div');d.className='cfm';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.innerHTML='<form class="box"><h3>'+esc(o.title)+'</h3><div class="b">'+o.body+'</div><input class="num" type="password" autocomplete="off" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호"><p class="er" hidden></p><div class="acts"><button class="btn" type="button" data-c="0">취소</button><button class="btn pri" type="submit">'+esc(o.ok||'확인')+'</button></div></form>';
+  const f=d.querySelector('form'),inp=d.querySelector('input'),er=d.querySelector('.er');
+  const close=v=>{d.remove();res(v);};
+  d.addEventListener('click',e=>{if(e.target.closest('[data-c="0"]')||e.target===d)close(false);});
+  f.addEventListener('submit',async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');b.disabled=true;er.hidden=true;
+    try{const r=await o.run(inp.value);close(r||true);}catch(x){const m=String(x&&x.message||x);er.textContent=m.includes('ADMIN_REQUIRED')?'비밀번호가 맞지 않아요.':'처리하지 못했어요: '+m;er.hidden=false;b.disabled=false;inp.select();}});
+  document.body.appendChild(d);setTimeout(()=>inp.focus(),30);});}
+async function toggleLock(on){
+  const r=await askPw({title:on?'검침값 입력 잠금':'입력 잠금 해제',ok:on?'잠그기':'잠금 해제',
+    body:on?'잠그면 모든 핸드폰·PC에서 <b>검침값·검침일을 바꿀 수 없어요</b>. 보기는 그대로 돼요.<br>관리자 비밀번호를 입력하세요.':'잠금을 풀면 다시 검침값을 입력·수정할 수 있어요.<br>관리자 비밀번호를 입력하세요.',
+    run:async pw=>{await waitQueue().catch(()=>{});const d=await run('setInputLock',PIN,pw,on);S=fromServer(d);return true;}});
+  if(!r) return;
+  closeSheet(); render(); alertNote(on?'입력을 잠갔어요. 이제 검침값을 바꿀 수 없어요.':'잠금을 풀었어요. 다시 입력·수정할 수 있어요.',true);
+}
+async function lockedHit(){try{const d=await run('getState',PIN,false);S=fromServer(d);}catch(e){S.locked=true;}closeSheet();render();alertNote('관리자가 입력을 잠가서 방금 값은 저장되지 않았어요.');}
 function alertNote(t,good){$('#main').insertAdjacentHTML('afterbegin','<div class="note'+(good?'':' w')+'">'+esc(t)+'</div>');}
 function waitQueue(){return new Promise((res,rej)=>{const t0=Date.now();(function w(){if(!writing&&!q.size)return res();if(failed)return rej(new Error('저장되지 않은 값이 있어요'));if(Date.now()-t0>20000)return rej(new Error('저장이 늦어지고 있어요'));setTimeout(w,300);})();});}
 
@@ -1047,7 +1077,7 @@ document.addEventListener('click',e=>{
   if(t.id==='gSteps'){const el=$('#guide-steps'),tb=$('#tabs');if(el)window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-(tb?tb.offsetHeight:0)-10});return;}
   if(t.id==='gStart'){tab=+t.dataset.go;render();window.scrollTo({top:0});return;}
   if(t.dataset.useit){const c=t.closest('.card');c.querySelector('[data-unus]').hidden=true;t.hidden=true;const i=c.querySelector('[data-in]');i.hidden=false;c.querySelector('[data-res]').hidden=false;i.focus();return;}
-  if(t.dataset.mic){startVoice(+t.dataset.mic);return;}
+  if(t.dataset.mic){if(S.locked)return;startVoice(+t.dataset.mic);return;}
   if(t.dataset.vok){const n=+t.dataset.vok,i=document.querySelector('[data-vtxt="'+n+'"]');if(i&&i.value.trim())voiceResult(n,i.value.trim());return;}
   if(t.dataset.vx){const n=+t.dataset.vx;if(srOn){try{srOn.abort();}catch(e){}srOn=null;}vbox(n,'');return;}
   if(t.dataset.phok){applyPhoto(+t.dataset.phok);return;}
@@ -1073,15 +1103,17 @@ document.addEventListener('click',e=>{
   if(t.id==='mk'){makeFile();return;}
   if(t.id==='closeM'){closeMonth();return;}
   if(t.id==='undoM'){undoClose();return;}
+  if(t.id==='lockBtn'){toggleLock(!S.locked);return;}
+  if(t.id==='unlockTop'){toggleLock(false);return;}
 });
-function setDate(s){if(!S||S.readDate===s)return;S.readDate=s;enqueue('date','saveReadDate',[s]);render();}
+function setDate(s){if(!S||S.readDate===s||S.locked)return;S.readDate=s;enqueue('date','saveReadDate',[s]);render();}
 $('#scrim').addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&sheetNos) closeSheet();
   if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.vtxt){e.preventDefault();const n=+e.target.dataset.vtxt;if(e.target.value.trim())voiceResult(n,e.target.value.trim());return;}
   if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.in){e.preventDefault();onInput(e.target);const ins=[...document.querySelectorAll('[data-in]')].filter(x=>!x.hidden);const i=ins.indexOf(e.target);if(ins[i+1])ins[i+1].focus();else nextTodo();}
 });
-document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.cam;if(c&&e.target.files&&e.target.files[0]){onPhoto(+c,e.target.files[0]);e.target.value='';}});
+document.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.cam;if(c&&e.target.files&&e.target.files[0]&&!(S&&S.locked)){onPhoto(+c,e.target.files[0]);e.target.value='';}});
 const vt={};
 document.addEventListener('input',e=>{const n=e.target.dataset&&e.target.dataset.vtxt;if(!n)return;clearTimeout(vt[n]);const el=e.target;
   vt[n]=setTimeout(()=>{const t=el.value.trim();if(t&&parseKoNum(t)!=null&&document.body.contains(el)){el.blur();voiceResult(+n,t);}},1100);});
