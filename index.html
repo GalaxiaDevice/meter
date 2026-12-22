@@ -62,6 +62,11 @@ main{padding:12px max(4vw,14px) 120px;max-width:1240px;margin:0 auto}
 .note.w{background:#fff1e9;color:#7c2d12}
 /* 입력창 */
 .scrim{position:fixed;inset:0;background:rgba(10,14,20,.45);z-index:20}
+.cfm{position:fixed;inset:0;z-index:40;background:rgba(10,14,20,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.cfm .box{background:var(--bg);border-radius:16px;max-width:420px;width:100%;padding:20px 20px 16px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.cfm h3{margin:0 0 8px;font-size:18px}.cfm .b{font-size:15px;line-height:1.6}.cfm ul{margin:8px 0 0;padding-left:20px}
+.cfm .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.cfm .acts .btn{min-width:84px}
+.btn.danger{background:#c2410c;border-color:#c2410c;color:#fff}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:18px 18px 0 0;max-height:88vh;overflow:auto;padding:16px max(4vw,16px) calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.2);max-width:640px;margin:0 auto}
 .sheet h2{margin:0;font-size:19px}
 .shead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
@@ -243,7 +248,7 @@ details.gdet ul{margin:6px 0 0;padding-left:18px}
 <script src="config.js"></script>
 <script>
 {
-const DEF_FLOORS=[{"floor":"B1층","spots":[[32.7,57.87,[33,34]],[80.77,24.98,[48]]]},{"floor":"1층","spots":[[83.06,21.11,[1]],[69.2,17.63,[3,4,5,6,7,8]],[80.98,88.21,[45]],[19.52,68.1,[32]],[14.93,8.82,[31]],[88.7,14.8,[55]],[93.73,14.8,[56]],[64.32,32.26,[57]],[59.83,15.32,[58]],[51.61,15.32,[59]],[43.72,15.32,[60]],[35.5,15.32,[61]]]},{"floor":"2층","spots":[[83.43,23.89,[23,53]],[30.32,9.47,[21]],[50.52,50.73,[2]],[18.68,81.13,[9]],[14.12,9.47,[16]],[5.56,68.45,[62]]]},{"floor":"3층","spots":[[21.25,92.38,[20]],[26.04,58.71,[35]],[25.15,16.04,[36]],[11.49,14.28,[52,46]],[7.06,35.36,[43]],[15.99,47.28,[29]],[5.31,71.77,[39]],[46.36,37.85,[30]],[29.67,33.48,[42,49,50]],[31.19,9.03,[17]],[56.73,35.99,[27,11]],[34.29,35.47,[37,12,41,26]],[38.66,33.48,[10]],[67.19,6.85,[13,22,24]],[73.81,6.85,[14,15,25,51]],[16.18,26.81,[54]],[40.4,9.03,[65]],[35.54,9.03,[64]]]},{"floor":"4층","spots":[[17.47,8.75,[38]],[6.51,52.98,[19]],[11.66,67.05,[44]],[19.76,93.1,[40]],[10.71,52.98,[63]]]},{"floor":"옥탑층","spots":[[15.78,36.12,[47]]]}];
+const DEF_FLOORS=[{"floor":"B1층","spots":[[32.7,57.87,[33,34]],[80.77,24.98,[48]]]},{"floor":"1층","spots":[[83.06,21.11,[1]],[69.2,17.63,[3,4,5,6,7,8]],[80.98,88.21,[45]],[19.52,68.1,[32]],[14.93,8.82,[31]],[88.7,14.8,[55]],[93.73,14.8,[56]],[64.32,32.26,[57]],[59.83,15.32,[58]],[51.61,15.32,[59]],[43.72,15.32,[60]],[35.5,15.32,[61]]]},{"floor":"2층","spots":[[83.43,23.89,[23,53]],[30.32,9.47,[21]],[50.52,50.73,[2]],[18.68,81.13,[9]],[14.12,9.47,[16]],[5.56,68.45,[62]]]},{"floor":"3층","spots":[[21.25,92.38,[20]],[26.04,58.71,[35]],[25.15,16.04,[36]],[9.6,11.4,[52]],[13.6,17.2,[46]],[7.06,35.36,[43]],[15.99,47.28,[29]],[5.31,71.77,[39]],[46.36,37.85,[30]],[29.67,33.48,[42,49,50]],[31.19,9.03,[17]],[56.73,35.99,[27,11]],[34.29,35.47,[37,12,41,26]],[38.66,33.48,[10]],[67.19,6.85,[13,22,24]],[73.81,6.85,[14,15,25,51]],[16.18,26.81,[54]],[40.4,9.03,[65]],[35.54,9.03,[64]]]},{"floor":"4층","spots":[[17.47,8.75,[38]],[6.51,52.98,[19]],[11.66,67.05,[44]],[19.76,93.1,[40]],[10.71,52.98,[63]]]},{"floor":"옥탑층","spots":[[15.78,36.12,[47]]]}];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=3)=>n==null||isNaN(n)?'–':Number(n).toLocaleString('ko-KR',{maximumFractionDigits:d});
@@ -256,7 +261,7 @@ const run=(fn,...a)=>IN_GAS
   :(API_URL?fetch(API_URL,{method:'POST',body:JSON.stringify({fn,args:a})}).then(r=>{if(!r.ok)throw new Error('서버 응답 '+r.status);return r.json();})
       .then(j=>{if(!j||!j.ok)throw new Error(j&&j.error||'서버 오류');return j.result;})
       :Promise.reject(new Error('index.html 안의 API_URL에 구글 웹앱 주소를 넣어 주세요.')));
-let S=null,PIN='',tab=-1,zoom=innerWidth<700?2:0,sheetNos=null,closeArm=false,busy='';
+let S=null,PIN='',tab=-1,zoom=innerWidth<700?2:0,sheetNos=null,busy='';
 const IMG={}; const FLOOR_FILES=['floor1.jpg','floor2.jpg','floor3.jpg','floor4.jpg','floor5.jpg','floor6.jpg'];
 try{PIN=localStorage.getItem('meterPin')||'';if(localStorage.getItem('meterSkipGuide')==='1')tab=0;}catch(e){}
 let ADMIN='', adminOk=false, lockNext=null, lockErr=''; try{ADMIN=localStorage.getItem('meterAdmin')||'';}catch(e){}
@@ -271,13 +276,18 @@ function fromServer(d){
   if(d.hist) HIST=d.hist;
   if(d.gdcHist) GDC_H=d.gdcHist; if(d.gdcCats) GDC_C=d.gdcCats; if(d.deduct) DED=d.deduct;
   PHOTO_AI=!!d.photoAi;
-  if(!edit){let L=null;try{L=d.layout?JSON.parse(d.layout):null;}catch(e){}FLOORS=validLayout(L)?L.map((f,i)=>({floor:DEF_FLOORS[i].floor,spots:f.spots})):JSON.parse(JSON.stringify(DEF_FLOORS));}
+  if(!edit){let L=null;try{L=d.layout?JSON.parse(d.layout):null;}catch(e){}FLOORS=validLayout(L)?L.map((f,i)=>({floor:DEF_FLOORS[i].floor,spots:f.spots})):JSON.parse(JSON.stringify(DEF_FLOORS));splitSpots(FLOORS);}
   const meters={},readings={};
   for(const m of d.meters){meters[m.no]=m;readings[m.no]={v:m.cur};}
   if(!d.adminSet){adminOk=true;}else if(S&&!S.adminSet){adminOk=false;}
-  return {sheet:d.sheet,sheetUrl:d.sheetUrl,prevDate:d.prevDate,readDate:d.readDate,adminSet:!!d.adminSet,meters,readings};
+  return {undo:d.undo||null,sheet:d.sheet,sheetUrl:d.sheetUrl,prevDate:d.prevDate,readDate:d.readDate,adminSet:!!d.adminSet,meters,readings};
 }
 const M=no=>S&&S.meters&&S.meters[no];
+// 예전에 저장된 위치에서 한 자리에 묶여 있던 계량기를 따로 떼어 냄
+const SPLIT=[[52,46]];
+function splitSpots(F){F.forEach(f=>{const out=[];f.spots.forEach(sp=>{const pr=SPLIT.find(g=>g.every(n=>sp[2].includes(n)));if(!pr){out.push(sp);return;}
+  const rest=sp[2].filter(n=>!pr.includes(n));if(rest.length)out.push([sp[0],sp[1],rest]);
+  pr.forEach((n,k)=>{const d=DEF_FLOORS.flatMap(x=>x.spots).find(q=>q[2].length===1&&q[2][0]===n);out.push(d?[d[0],d[1],[n]]:[sp[0]+(k?2:-2),sp[1]+(k?3:-3),[n]]);});});f.spots=out;});}
 const prevOf=no=>(M(no)||{}).prev;
 const curOf=no=>{const r=S.readings[no];return !r||r.v==null||r.v===''?null:Number(r.v);};
 const allNos=()=>S?Object.keys(S.meters).map(Number).sort((a,b)=>a-b):[];
@@ -421,6 +431,7 @@ new ResizeObserver(()=>applyZoom()).observe(document.body);
 
 /* ---------- 입력창 ---------- */
 function openSheet(nos,focusNo){
+  if(!viaNext) skipped=new Set(); viaNext=false;
   sheetNos=nos; $('#scrim').hidden=false; const sh=$('#sheet'); sh.hidden=false;
   const fl=FLOORS.find(f=>f.spots.some(s=>s[2].includes(nos[0])));
   sh.innerHTML='<div class="shead"><h2>'+esc(fl?fl.floor:'도면 외')+' · '+nos.join(', ')+'번</h2><button class="btn" data-x type="button">닫기</button></div>'+
@@ -469,15 +480,42 @@ function onInput(el){
     render();
   },500);
 }
+const PIC_AR=1626/776; // 도면 이미지 가로:세로 (거리 계산용)
+let skipped=new Set(), viaNext=false; // 값 없이 넘긴 계량기는 다른 곳을 다 돈 뒤에 다시
+function spotOf(n){for(let fi=0;fi<FLOORS.length;fi++){const sp=FLOORS[fi].spots.find(s=>s[2].includes(n));if(sp)return {fi,sp};}return null;}
 function nextTodo(){
+  const curNos=sheetNos||[], here=curNos.length?spotOf(curNos[0]):null;
+  curNos.forEach(n=>skipped.add(n));
+  const open1=n=>active(n)&&curOf(n)==null;
+  const anyFresh=allNos().some(n=>open1(n)&&!skipped.has(n)&&!curNos.includes(n));
+  if(!anyFresh) skipped=new Set(curNos);   // 한 바퀴 다 돌았으면 넘긴 것들 다시
+  const todo=n=>open1(n)&&!skipped.has(n);
+  const go=(fi,sp,n)=>{tab=fi;render();viaNext=true;openSheet(sp[2],n);};
+  const offTodo=()=>allNos().filter(n=>!onPlan.has(n)&&todo(n)&&!curNos.includes(n));
+  const openOff=n=>{closeSheet();tab=FLOORS.length;render();viaNext=true;openSheet([n],n);};
+  const nearest=(fi,x,y)=>{let best=null,bd=1e9;FLOORS[fi].spots.forEach(sp=>{if(here&&sp===here.sp)return;const n=sp[2].find(todo);if(n==null)return;
+    const d=Math.hypot((sp[0]-x)*PIC_AR,sp[1]-y);if(d<bd){bd=d;best={sp,n};}});return best;};
+  if(here){
+    // 1) 같은 층에서 지금 자리와 가장 가까운 미입력 계량기
+    const b=nearest(here.fi,here.sp[0],here.sp[1]); if(b){go(here.fi,b.sp,b.n);return;}
+    // 2) 다음 층들 (지금 위치와 가까운 곳부터) → 도면 외 → 앞 층들
+    for(let k=1;k<FLOORS.length;k++){const fi=(here.fi+k)%FLOORS.length;
+      if(fi===0&&offTodo().length){openOff(offTodo()[0]);return;}
+      const b2=nearest(fi,here.sp[0],here.sp[1]); if(b2){go(fi,b2.sp,b2.n);return;}}
+    const o=offTodo(); if(o.length){openOff(o[0]);return;}
+    // 3) 지금 자리에 남은 계량기
+    const r=curNos.find(open1); if(r!=null){viaNext=true;openSheet(curNos,r);return;}
+    closeSheet();tab=tabsList().length-1;render();return;
+  }
+  // 도면 밖 계량기에서 누른 경우: 기존 순서
   const order=[...FLOORS.flatMap(f=>f.spots.flatMap(s=>s[2])),...allNos().filter(n=>!onPlan.has(n))];
-  const curMax=sheetNos?Math.max(...sheetNos.map(n=>order.indexOf(n))):-1;
+  const curMax=curNos.length?Math.max(...curNos.map(n=>order.indexOf(n))):-1;
   const rot=[...order.slice(curMax+1),...order.slice(0,curMax+1)];
-  const n=rot.find(x=>active(x)&&curOf(x)==null);
+  const n=rot.find(open1);
   if(n==null){closeSheet();tab=tabsList().length-1;render();return;}
-  const fi=FLOORS.findIndex(f=>f.spots.some(s=>s[2].includes(n)));
-  tab=fi<0?FLOORS.length:fi; render();
-  openSheet(fi<0?[n]:FLOORS[fi].spots.find(s=>s[2].includes(n))[2],n);
+  const f=spotOf(n);
+  tab=f?f.fi:FLOORS.length; render();
+  viaNext=true; openSheet(f?f.sp[2]:[n],n);
 }
 
 /* ---------- 검침값 상자: 서로·계량기와 겹치지 않게 배치 ---------- */
@@ -923,14 +961,14 @@ function renderGuide(){
   '<ol class="gsteps">'+
   '<li><h3>이번 검침일 입력</h3><p>맨 위 <b>이번 검침일</b>에 날짜를 넣거나 <b>오늘</b>을 누르세요. 엑셀의 검침일·제목·작성일에 자동으로 들어가요.</p></li>'+
   '<li><h3>층 선택</h3><p>위쪽 탭에서 <b>B1층~옥탑층</b> 중 하나를 누르세요. 탭 옆 숫자는 그 층의 입력 수/전체 수예요. 도면에 없는 계량기는 <b>도면 외</b> 탭에 있어요.</p></li>'+
-  '<li><h3>계량기 번호를 누르고 말로 입력</h3><p>도면의 번호를 누르면 입력창이 열려요. <b>말로 입력</b>을 눌러 숫자를 말하는 게 가장 빠르고, 직접 입력이나 <b>사진으로 입력</b>도 할 수 있어요. 한 자리에 여러 대가 있으면 함께 열려요. 값을 넣고 <b>다음 미입력 계량기</b>를 누르면 다음 계량기로 바로 이동해요.</p>'+
+  '<li><h3>계량기 번호를 누르고 말로 입력</h3><p>도면의 번호를 누르면 입력창이 열려요. <b>말로 입력</b>을 눌러 숫자를 말하는 게 가장 빠르고, 직접 입력이나 <b>사진으로 입력</b>도 할 수 있어요. 한 자리에 여러 대가 있으면 함께 열려요. 값을 넣고 <b>다음 미입력 계량기</b>를 누르면 도면에서 <b>가장 가까운</b> 미입력 계량기로 바로 이동해요.</p>'+
    '<div class="legend"><span><i></i>미입력</span><span><i class="d"></i>입력 완료</span><span><i class="o"></i>미사용</span><span><i class="w"></i>값 확인 필요</span></div>'+
    '<p>주황 테두리는 전월보다 작거나 평소보다 크게 늘어난 값이에요. 다시 확인해 주세요.</p></li>'+
   '<li><h3>사용량 비교 확인 <small>선택</small></h3><p>입력한 계량기 위에 뜬 <b>검침값</b>을 누르면 이번 달 사용량과 전월비, 작년 같은 달 대비 동월비를 볼 수 있어요.</p></li>'+
   '<li class="pc"><h3>전기요금 입력 <small>PC · 관리자</small></h3><p><b>마감·엑셀</b> 탭의 <b>구글 시트 열기</b>를 눌러, 이번 달 고지서 금액을 <b>M48(전기요금)·M49(전력기금)</b>에 입력하세요. 업체별 배분은 시트가 계산해요.</p></li>'+
   '<li class="pc"><h3>엑셀 파일로 저장 <small>PC · 관리자</small></h3><p><b>마감·엑셀</b> 탭(관리자 비밀번호 필요)에서 <b>엑셀 파일 만들기</b>를 누르면 「○○년○월 전기료(업체별).xlsx」가 구글 드라이브 검침 폴더에 저장돼요.</p></li>'+
   '<li class="pc"><h3>PC로 내려받기 <small>PC · 관리자</small></h3><p>저장 후 나타나는 파일 이름을 누르면 구글 드라이브가 열려요. 오른쪽 위 <b>다운로드</b>를 누르면 PC에 받아져요.</p></li>'+
-  '<li class="pc"><h3>이번 달 마감 <small>PC · 관리자</small></h3><p>저장까지 끝났으면 <b>이번 달 마감</b>을 두 번 누르세요. 이번 검침값이 다음 달 전월값이 되고 다음 달 시트가 새로 만들어져요.</p></li>'+
+  '<li class="pc"><h3>이번 달 마감 <small>PC · 관리자</small></h3><p>저장까지 끝났으면 <b>이번 달 마감</b>을 누르고 확인 창에서 <b>마감하기</b>를 누르세요. 잘못 마감했으면 <b>마감 취소</b>로 되돌릴 수 있어요. 이번 검침값이 다음 달 전월값이 되고 다음 달 시트가 새로 만들어져요.</p></li>'+
   '</ol>'+
   '<div class="gtips"><b>알아두면 좋은 것</b><ul>'+
   '<li>입력창의 <b>사진 찍어서 입력</b>을 누르면 계량기 사진에서 숫자를 읽어 줘요. 읽은 값을 확인한 뒤 <b>이 값으로 입력</b>을 누르세요. 사진은 드라이브 「검침사진」 폴더에 저장돼요.</li>'+
@@ -956,7 +994,9 @@ function renderClose(){
   '<div class="step"><h3>3. 엑셀 파일로 저장 (필요할 때)</h3><p>이번 달 시트만 떼어 「'+(rd?(rd.y%100)+'년'+rd.m+'월':'○○년○월')+' 전기료(업체별).xlsx」로 구글 시트와 같은 폴더에 저장해요.</p>'+
   '<button class="btn pri" type="button" id="mk"'+(busy?' disabled':'')+'>엑셀 파일 만들기</button> <span id="mkmsg" class="own">'+(busy==='mk'?'만드는 중…':'')+'</span></div>'+
   '<div class="step"><h3>4. 이번 달 마감</h3><p>이번 검침값이 다음 달 전월값이 되고, 다음 달 시트가 새로 만들어져요. 지난 시트는 숨겨서 보관돼요.</p>'+
-  '<button class="btn" type="button" id="closeM"'+(rd&&p.done&&!busy?'':' disabled')+'>'+(busy==='close'?'마감 중…':closeArm?'한 번 더 누르면 마감됩니다':'이번 달 마감하고 다음 달 시작')+'</button></div>'+
+  '<button class="btn" type="button" id="closeM"'+(rd&&p.done&&!busy?'':' disabled')+'>'+(busy==='close'?'마감 중…':'이번 달 마감하고 다음 달 시작')+'</button></div>'+
+  (S.undo?'<div class="step"><h3>마감 취소</h3><p>지난번 마감(「'+esc(S.undo.prevSheet)+'」)을 되돌려 다시 입력·수정할 수 있어요. 새 달(「'+esc(S.undo.newSheet)+'」)에 검침값을 입력하기 전까지만 가능해요.</p>'+
+  '<button class="btn" type="button" id="undoM"'+(busy?' disabled':'')+'>'+(busy==='undo'?'되돌리는 중…':'마감 취소하기')+'</button></div>':'')+
   '<div class="step"><h3>검침값 한눈에 보기</h3><div class="scroll"><table><thead><tr><th>No</th><th class="l">위치</th><th class="l">담당</th><th>전월</th><th>당월</th><th>사용량</th><th>실사용량</th></tr></thead><tbody>'+
   allNos().map(n=>{const m=M(n),st=status(n);return '<tr><td>'+n+'</td><td class="l">'+esc(m.loc)+(st.w?' <span class="tag w">확인</span>':'')+'</td><td class="l">'+esc(m.owner)+'</td><td>'+fmt(m.prev)+'</td><td>'+fmt(curOf(n))+'</td><td>'+(st.use!=null?fmt(st.use):'–')+'</td><td>'+(st.real!=null?fmt(st.real,1):'–')+'</td></tr>';}).join('')+
   '</tbody></table></div></div>';
@@ -969,13 +1009,33 @@ async function makeFile(){
   busy=''; render(); $('#mkmsg').innerHTML=msg;
 }
 async function closeMonth(){
-  busy='close'; closeArm=false; render();
-  try{await waitQueue();const d=await run('closeMonth',PIN,ADMIN);S=fromServer(d);tab=0;}
+  const rd=ymd(S.readDate),nm=(S.sheet||'').replace(/\s*계량기검침.*/,'');
+  const ok=await askConfirm({title:'이번 달 마감할까요?',ok:'마감하기',danger:true,body:'<b>'+esc(nm)+'</b> 검침을 '+(rd?rd.m+'월 '+rd.d+'일':'')+' 기준으로 마감해요.<ul><li>이번 검침값이 다음 달 <b>전월값</b>이 돼요.</li><li>다음 달 시트가 새로 만들어지고, 이번 달 시트는 숨겨져요.</li><li>전기요금 입력과 엑셀 저장은 끝내셨나요?</li></ul><p class="own" style="margin:8px 0 0">잘못 마감해도 <b>마감 취소</b>로 되돌릴 수 있어요 (새 달 검침 시작 전까지).</p>'});
+  if(!ok) return;
+  busy='close'; render();
+  let done=false;
+  try{await waitQueue();const d=await run('closeMonth',PIN,ADMIN);S=fromServer(d);done=true;}
   catch(e){if(relockIf(e)){busy='';return;}alertNote('마감하지 못했어요: '+(e&&e.message||e));}
   busy=''; render();
+  if(done) alertNote('마감했어요. 이제 「'+S.sheet+'」에 입력해요. 잘못 마감했다면 아래 「마감 취소」로 되돌릴 수 있어요.',true);
+}
+async function undoClose(){
+  const u=S.undo; if(!u) return;
+  const ok=await askConfirm({title:'마감을 취소할까요?',ok:'마감 취소',danger:true,body:'「'+esc(u.newSheet)+'」 시트를 지우고 <b>「'+esc(u.prevSheet)+'」</b>을 다시 입력할 수 있는 상태로 되돌려요.<ul><li>검침값·검침일은 마감 전 그대로 돌아와요.</li><li>마감 때 저장된 비교 기록(전월비·GDC 탭)도 되돌려요.</li><li>수정이 끝나면 다시 마감하면 돼요.</li></ul>'});
+  if(!ok) return;
+  busy='undo'; render();
+  let done=false;
+  try{await waitQueue();const d=await run('undoCloseMonth',PIN,ADMIN);S=fromServer(d);done=true;}
+  catch(e){if(relockIf(e)){busy='';return;}busy='';render();alertNote('마감을 취소하지 못했어요: '+(e&&e.message||e));return;}
+  busy=''; render();
+  if(done) alertNote('마감을 취소했어요. 「'+S.sheet+'」 검침값을 다시 수정할 수 있어요.',true);
 }
 function relockIf(e){if(String(e&&e.message||e).includes('ADMIN_REQUIRED')){adminOk=false;ADMIN='';try{localStorage.removeItem('meterAdmin');}catch(x){}lockErr='관리자 비밀번호가 바뀌었어요. 다시 입력하세요.';render();return true;}return false;}
-function alertNote(t){$('#main').insertAdjacentHTML('afterbegin','<div class="note w">'+esc(t)+'</div>');}
+function askConfirm(o){return new Promise(res=>{const d=document.createElement('div');d.className='cfm';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  d.innerHTML='<div class="box"><h3>'+esc(o.title)+'</h3><div class="b">'+o.body+'</div><div class="acts"><button class="btn" type="button" data-c="0">취소</button><button class="btn '+(o.danger?'danger':'pri')+'" type="button" data-c="1">'+esc(o.ok||'확인')+'</button></div></div>';
+  const done=v=>{d.remove();res(v);};d.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)done(b.dataset.c==='1');else if(e.target===d)done(false);});
+  document.body.appendChild(d);setTimeout(()=>d.querySelector('[data-c="0"]').focus(),30);});}
+function alertNote(t,good){$('#main').insertAdjacentHTML('afterbegin','<div class="note'+(good?'':' w')+'">'+esc(t)+'</div>');}
 function waitQueue(){return new Promise((res,rej)=>{const t0=Date.now();(function w(){if(!writing&&!q.size)return res();if(failed)return rej(new Error('저장되지 않은 값이 있어요'));if(Date.now()-t0>20000)return rej(new Error('저장이 늦어지고 있어요'));setTimeout(w,300);})();});}
 
 /* ---------- 이벤트 ---------- */
@@ -1002,7 +1062,7 @@ document.addEventListener('click',e=>{
   if(t.id==='edReset'){if(!resetArm){resetArm=true;render();setTimeout(()=>{if(resetArm){resetArm=false;render();}},6000);}else{resetArm=false;saveLayout(null);}return;}
   if(t.id==='edDel'){FLOORS[tab].spots.splice(sel,1);sel=null;render();return;}
   if(t.dataset.place){const n=+t.dataset.place;placeNo=placeNo===n?null:n;render();return;}
-  if(t.dataset.i!=null){tab=+t.dataset.i;closeArm=false;lockNext=null;lockErr='';render();window.scrollTo({top:0});return;}
+  if(t.dataset.i!=null){tab=+t.dataset.i;lockNext=null;lockErr='';render();window.scrollTo({top:0});return;}
   if(t.dataset.z){zoom=Math.max(0,Math.min(3,zoom+(+t.dataset.z)));applyZoom();centerPlan();return;}
   if(t.dataset.s!=null){if(edit){sel=+t.dataset.s;render();return;}openSheet(FLOORS[tab].spots[+t.dataset.s][2]);return;}
   if(t.dataset.no&&!edit){const n=+t.dataset.no,fi=FLOORS.findIndex(f=>f.spots.some(s=>s[2].includes(n)));openSheet(fi<0?[n]:FLOORS[fi].spots.find(s=>s[2].includes(n))[2],n);return;}
@@ -1011,7 +1071,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.ovt){const b=t.closest('.card').querySelector('[data-ovbox]');b.hidden=!b.hidden;if(!b.hidden)b.querySelector('input').focus();return;}
   if(t.id==='today'){const d=new Date(),s=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');$('#rd').value=s;setDate(s);return;}
   if(t.id==='mk'){makeFile();return;}
-  if(t.id==='closeM'){if(!closeArm){closeArm=true;render();setTimeout(()=>{if(closeArm){closeArm=false;render();}},6000);}else closeMonth();return;}
+  if(t.id==='closeM'){closeMonth();return;}
+  if(t.id==='undoM'){undoClose();return;}
 });
 function setDate(s){if(!S||S.readDate===s)return;S.readDate=s;enqueue('date','saveReadDate',[s]);render();}
 $('#scrim').addEventListener('click',closeSheet);
