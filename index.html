@@ -141,6 +141,21 @@ a.lk{color:var(--blue)}
 .gfig{position:relative;height:300px;border:1px solid var(--line);border-radius:12px;padding:0}.gfig svg{position:absolute;inset:0;width:100%;height:100%}
 .gtip{min-height:22px;font-size:14px;margin:6px 2px}
 .legend2{display:flex;gap:14px;font-size:13px;color:var(--mute)}
+.bill .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:12px 0 16px}
+.bill .kpi{border:1px solid var(--line);border-radius:14px;padding:11px 14px}.bill .kpi .lb{font-size:13px;color:var(--mute)}
+.bill .kpi .v{font-size:24px;font-weight:700;line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums}.bill .kpi .v small{font-size:13px;font-weight:500;color:var(--mute)}
+.bill .kpi .c{font-size:13px;margin-top:2px}
+.bill select{height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;background:var(--bg);color:var(--ink)}
+.blist{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.brow{display:grid;grid-template-columns:minmax(84px,120px) 1fr auto;gap:4px 12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.brow .nm{font-weight:600;display:flex;align-items:center;gap:6px}.brow .nm small{font-weight:500;color:var(--mute);font-size:12px}
+.brow .bars{display:flex;flex-direction:column;gap:3px}.brow .bars i{display:block;height:8px;border-radius:0 4px 4px 0;min-width:2px}
+.brow .bars i.u{opacity:.45}
+.brow .num{text-align:right;font-size:14px;line-height:1.35}.brow .num b{font-size:16px}
+.brow .sub2{grid-column:2/4;font-size:12.5px;color:var(--mute);margin-top:-2px}
+.bgrp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}.bgrp div{background:var(--panel);border-radius:12px;padding:10px 12px}.bgrp b{font-size:18px}
+.bsw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.leg3{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mute);margin:6px 0}.leg3 span{display:inline-flex;align-items:center;gap:5px}
 details.gdet{margin-top:18px;background:var(--panel);border-radius:12px;padding:10px 14px;font-size:14px}details.gdet summary{cursor:pointer;font-weight:500}
 details.gdet ul{margin:6px 0 0;padding-left:18px}
 .guide{max-width:760px;margin:0 auto}
@@ -273,6 +288,7 @@ const IMG={}; const FLOOR_FILES=['floor1.jpg','floor2.jpg','floor3.jpg','floor4.
 try{PIN=localStorage.getItem('meterPin')||'';if(localStorage.getItem('meterSkipGuide')==='1')tab=0;}catch(e){}
 let ADMIN='', adminOk=false, lockNext=null, lockErr=''; try{ADMIN=localStorage.getItem('meterAdmin')||'';}catch(e){}
 let GDC_H=null, GDC_C=null, DED={}, gdcFloor='전체', gdcSel=null;
+let BILL_H=null, billCo='전체', billSel=null, billMonth=null, billFresh=0;
 let HIST=null, showVal=true, PHOTO_AI=false; const PH={}; try{showVal=localStorage.getItem('meterShowVal')!=='0';}catch(e){}
 let FLOORS=JSON.parse(JSON.stringify(DEF_FLOORS)), edit=false, saved=null, sel=null, placeNo=null, resetArm=false, drag=null, noClick=false;
 const onPlan={has:n=>FLOORS.some(f=>f.spots.some(s=>s[2].includes(n)))};
@@ -281,13 +297,14 @@ function validLayout(L){return Array.isArray(L)&&L.length===DEF_FLOORS.length&&L
 /* ---------- 상태 ---------- */
 function fromServer(d){
   if(d.hist) HIST=d.hist;
+  if(d.billHist) BILL_H=d.billHist;
   if(d.gdcHist) GDC_H=d.gdcHist; if(d.gdcCats) GDC_C=d.gdcCats; if(d.deduct) DED=d.deduct;
   PHOTO_AI=!!d.photoAi;
   if(!edit){let L=null;try{L=d.layout?JSON.parse(d.layout):null;}catch(e){}FLOORS=validLayout(L)?L.map((f,i)=>({floor:DEF_FLOORS[i].floor,spots:f.spots})):JSON.parse(JSON.stringify(DEF_FLOORS));splitSpots(FLOORS);}
   const meters={},readings={};
   for(const m of d.meters){meters[m.no]=m;readings[m.no]={v:m.cur};}
   if(!d.adminSet){adminOk=true;}else if(S&&!S.adminSet){adminOk=false;}
-  return {locked:!!d.locked,undo:d.undo||null,sheet:d.sheet,sheetUrl:d.sheetUrl,prevDate:d.prevDate,readDate:d.readDate,adminSet:!!d.adminSet,meters,readings};
+  return {billNow:d.billNow||null,locked:!!d.locked,undo:d.undo||null,sheet:d.sheet,sheetUrl:d.sheetUrl,prevDate:d.prevDate,readDate:d.readDate,adminSet:!!d.adminSet,meters,readings};
 }
 const M=no=>S&&S.meters&&S.meters[no];
 // 예전에 저장된 위치에서 한 자리에 묶여 있던 계량기를 따로 떼어 냄
@@ -370,7 +387,7 @@ function render(){
 }
 function tabsList(){
   const off=allNos().filter(n=>!onPlan.has(n));
-  return [...FLOORS.map(f=>({name:f.floor,nos:f.spots.flatMap(s=>s[2])})),{name:'도면 외',nos:off},{name:'GDC 전기사용량',nos:null,gdc:true},{name:'마감·엑셀',nos:null}];
+  return [...FLOORS.map(f=>({name:f.floor,nos:f.spots.flatMap(s=>s[2])})),{name:'도면 외',nos:off},{name:'GDC 전기사용량',nos:null,gdc:true},{name:'전기요금',nos:null,bill:true},{name:'마감·엑셀',nos:null}];
 }
 function renderTabs(){
   $('#tabs').innerHTML='<button role="tab" data-i="-1" aria-selected="'+(tab===-1)+'">사용방법</button>'+tabsList().map((t,i)=>{
@@ -389,6 +406,7 @@ function renderMain(){
   if(tab<0){renderGuide();return;}
   const t=tabsList()[tab],main=$('#main');
   if(t.gdc){renderGdc();return;}
+  if(t.bill){renderBill();return;}
   if(!t.nos){if(S.adminSet&&!adminOk){renderLock();return;}renderClose();return;}
   if(tab>=FLOORS.length){
     main.dataset.f='o';
@@ -838,6 +856,110 @@ function renderGdc(){
    '<li>사용량은 실사용량(배율 적용)이에요. 19번은 63번을, 20번은 35·36·54번을 빼고 계산해요.</li><li>과거 값은 「2426년 전력 트렌드」 파일 수치이고, 이번 달부터는 마감할 때 자동으로 기록돼요.</li></ul></details></div>';
   drawGdc(now);
 }
+
+/* ---------- 전기요금 탭: 회사별 사용량·요금 ---------- */
+// 색은 회사에 고정 (순위가 바뀌어도 색은 그대로)
+const BCO=['AIT','아빅스','테크온','KNR','GE','GDC(2층)','GDC','GDC(3층)'];
+const BCOL=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647'];
+const bColor=n=>{const i=BCO.indexOf(n);return i<0?'#98a2b3':BCOL[i];};
+const isGdc=n=>/^GDC/.test(n);
+function billOf(k){ // {bill,total,unit,co:{name:{use,charge}},live}
+  const now=curKey()&&keyOf(curKey().y,curKey().m);
+  if(k===now&&S.billNow){const b=S.billNow,co={};(b.companies||[]).forEach(x=>co[x.name]={use:x.use,charge:x.charge,direct:x.direct,common:x.common});
+    return {bill:b.bill,total:b.total,unit:b.unit,elec:b.elec,fund:b.fund,co,live:true};}
+  const h=BILL_H&&BILL_H[k]; if(!h) return null;
+  const co={}; let tu=0,tc=0; Object.entries(h.c||{}).forEach(([n,v])=>{co[n]={use:v[0],charge:v[1]};tu+=v[0]||0;tc+=v[1]||0;});
+  const bill=h.b!=null?h.b:tc; return {bill,total:tu,unit:tu?bill/tu:null,co};
+}
+const prevKey=k=>{let y=+k.slice(0,4),m=+k.slice(5)-1;if(m<1){m=12;y--;}return keyOf(y,m);};
+const lyKey=k=>keyOf(+k.slice(0,4)-1,+k.slice(5));
+const kLabel=k=>(+k.slice(2,4))+'년 '+(+k.slice(5))+'월';
+function coSort(co){return Object.keys(co).sort((a,b)=>{const ia=BCO.indexOf(a),ib=BCO.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});}
+async function refreshBill(){
+  if(Date.now()-billFresh<20000) return; billFresh=Date.now();
+  try{await waitQueue().catch(()=>{});const d=await run('getState',PIN,!BILL_H);const keepAdmin=adminOk;S=fromServer(d);adminOk=keepAdmin;setSync();if(tabsList()[tab]&&tabsList()[tab].bill)render();}catch(e){}
+}
+function renderBill(){
+  const main=$('#main'); main.dataset.f='bill';
+  const ck=curKey(); if(!ck){main.innerHTML='<div class="empty">불러오는 중…</div>';return;}
+  refreshBill();
+  if(!S.billNow&&!BILL_H){main.innerHTML='<div class="empty">전기요금 자료를 불러오는 중이에요. (서버 Code.gs가 최신인지 확인해 주세요)</div>';return;}
+  const now=keyOf(ck.y,ck.m);
+  const months=[now,...Object.keys(BILL_H||{}).filter(k=>k!==now).sort().reverse()];
+  const k=billMonth&&months.includes(billMonth)?billMonth:now;
+  const cur=billOf(k), pv=billOf(prevKey(k)), ly=billOf(lyKey(k));
+  const p=progress(), miss=k===now?p.total-p.done:0;
+  const sameBill=k===now&&cur&&pv&&cur.bill&&pv.bill&&Math.round(cur.bill)===Math.round(pv.bill);
+  let note='';
+  if(k===now&&cur&&!cur.bill) note='<div class="note w">구글 시트 M48(전기요금)·M49(전력기금)에 이번 달 고지서 금액을 넣으면 회사별 요금이 계산돼요.</div>';
+  else if(sameBill) note='<div class="note w">전기요금이 지난달('+fmt(pv.bill,0)+'원)과 똑같아요. 이번 달 한전 고지서 금액을 M48·M49에 넣었는지 확인해 주세요.</div>';
+  if(miss>0) note+='<div class="note w">검침 중이에요 (미입력 '+miss+'개). 사용량과 요금은 검침이 끝나야 확정돼요.</div>';
+  const head='<div class="gsec" style="margin-top:4px"><h2 style="margin:0">'+kLabel(k)+' 전기요금</h2><select id="bmon" aria-label="월 선택">'+months.map(m=>'<option value="'+m+'"'+(m===k?' selected':'')+'>'+kLabel(m)+(m===now?' (이번 달)':'')+'</option>').join('')+'</select></div>'+
+    '<div class="sub">검침 시트의 「각법인 사용량 및 요금」 표 기준 · 요금 = 총 사용량 × 단가</div>';
+  if(!cur){main.innerHTML='<div class="gdc bill">'+head+'<div class="empty">이 달 자료가 없어요.</div></div>';return;}
+  const names=coSort(cur.co);
+  const sumC=names.reduce((s,n)=>s+(cur.co[n].charge||0),0), sumU=names.reduce((s,n)=>s+(cur.co[n].use||0),0);
+  const kpi=(lb,v,unit,c)=>'<div class="kpi"><div class="lb">'+lb+'</div><div class="v">'+v+(unit?' <small>'+unit+'</small>':'')+'</div><div class="c">'+c+'</div></div>';
+  const grp=f=>{const ns=names.filter(n=>f(n));return {u:ns.reduce((s,n)=>s+(cur.co[n].use||0),0),c:ns.reduce((s,n)=>s+(cur.co[n].charge||0),0),
+    pc:pv?Object.keys(pv.co).filter(n=>f(n)).reduce((s,n)=>s+(pv.co[n].charge||0),0):null};};
+  const gG=grp(isGdc), gT=grp(n=>!isGdc(n));
+  const order=names.slice().sort((a,b)=>(cur.co[b].charge||0)-(cur.co[a].charge||0));
+  const mxC=Math.max(1,...order.map(n=>cur.co[n].charge||0));
+  const rows=order.map(n=>{const x=cur.co[n],px=pv&&pv.co[n],lx=ly&&ly.co[n];
+    const sc=sumC?(x.charge||0)/sumC*100:0, su=sumU?(x.use||0)/sumU*100:0;
+    return '<div class="brow"><div class="nm"><i class="bsw" style="background:'+bColor(n)+'"></i>'+esc(n)+(isGdc(n)?' <small>자사</small>':'')+'</div>'+
+      '<div class="bars" aria-hidden="true"><i style="width:'+((x.charge||0)/mxC*100)+'%;background:'+bColor(n)+'"></i></div>'+
+      '<div class="num"><b>'+fmt(x.charge,0)+'</b>원<br><span class="own">'+fmt(x.use,1)+' kWh</span></div>'+
+      '<div class="sub2">비중 '+sc.toFixed(1)+'% · 전월비 '+chg(x.charge,px&&px.charge)+' · 동월비 '+chg(x.charge,lx&&lx.charge)+'</div></div>';}).join('');
+  main.innerHTML='<div class="gdc bill">'+head+note+
+    '<div class="kpis">'+
+      kpi('총 전기요금',fmt(cur.bill,0),'원','전월비 '+chg(cur.bill,pv&&pv.bill)+' · 동월비 '+chg(cur.bill,ly&&ly.bill))+
+      kpi('총 사용량',fmt(cur.total,0),'kWh','전월비 '+chg(cur.total,pv&&pv.total)+' · 동월비 '+chg(cur.total,ly&&ly.total))+
+      kpi('단가',fmt(cur.unit,2),'원/kWh','전월 '+fmt(pv&&pv.unit,2)+' · 작년 '+fmt(ly&&ly.unit,2))+
+    '</div>'+
+    '<div class="bgrp"><div><span class="own">GDC 자사 (2·3·4층)</span><br><b>'+fmt(gG.c,0)+'</b>원<br><span class="own">'+fmt(gG.u,0)+' kWh · 전월비 '+chg(gG.c,gG.pc)+'</span></div>'+
+      '<div><span class="own">입주사 합계</span><br><b>'+fmt(gT.c,0)+'</b>원<br><span class="own">'+fmt(gT.u,0)+' kWh · 전월비 '+chg(gT.c,gT.pc)+'</span></div></div>'+
+    '<div class="gsec"><h3>회사별 요금</h3><span class="own">요금 많은 순</span></div><div class="blist">'+rows+'</div>'+
+    '<div class="gsec"><h3>월별 추이</h3><div class="chips">'+['전체',...BCO.filter(n=>names.includes(n)||Object.values(BILL_H||{}).some(h=>h.c&&h.c[n]))].map(n=>'<button type="button" data-bco="'+esc(n)+'" aria-pressed="'+(billCo===n)+'">'+esc(n==='전체'?'전체 (회사별)':n)+'</button>').join('')+'</div></div>'+
+    (billCo==='전체'?'<div class="leg3">'+BCO.map(n=>'<span><i class="bsw" style="background:'+bColor(n)+'"></i>'+esc(n)+'</span>').join('')+'<span><i class="bsw" style="background:#98a2b3"></i>기타(공실 등)</span></div>':'')+
+    '<div class="gfig"><svg id="bsvg" role="img" aria-label="월별 전기요금 막대그래프"></svg></div><div class="gtip" id="btip">막대를 누르면 그 달 요금을 보여줘요.</div>'+
+    '<div class="gsec"><h3>표로 보기</h3></div><div class="scroll"><table><thead><tr><th class="l">회사</th><th>직접사용</th><th>공통배분</th><th>총 사용량</th><th>요금(원)</th><th>전월 요금</th><th>전월비</th></tr></thead><tbody>'+
+      names.map(n=>{const x=cur.co[n],px=pv&&pv.co[n];return '<tr><td class="l">'+esc(n)+'</td><td>'+fmt(x.direct,1)+'</td><td>'+fmt(x.common,1)+'</td><td>'+fmt(x.use,1)+'</td><td><b>'+fmt(x.charge,0)+'</b></td><td>'+fmt(px&&px.charge,0)+'</td><td>'+chg(x.charge,px&&px.charge)+'</td></tr>';}).join('')+
+      '<tr><td class="l"><b>합계</b></td><td></td><td></td><td><b>'+fmt(sumU,1)+'</b></td><td><b>'+fmt(sumC,0)+'</b></td><td>'+fmt(pv?Object.values(pv.co).reduce((s,x)=>s+(x.charge||0),0):null,0)+'</td><td></td></tr>'+
+    '</tbody></table></div>'+
+    (cur.elec!=null?'<p class="own" style="margin-top:10px">고지서: 전기요금 '+fmt(cur.elec,0)+'원 + 전력기금 '+fmt(cur.fund,0)+'원 = '+fmt(cur.bill,0)+'원 (VAT 별도)</p>':'')+
+    '<details class="gdet"><summary>계산 방법</summary><ul><li>회사별 총 사용량 = 직접 사용량 + 공통 사용량 배분 (검침 시트 E·F열)</li><li>요금 = ROUND(총 사용량 × 단가), 단가 = 총 전기요금 ÷ 총 사용량</li><li>과거 값은 23년 1월~26년 11월 검침 엑셀 수치이고, 이번 달부터는 마감할 때 자동으로 기록돼요.</li></ul></details></div>';
+  drawBill(k);
+}
+function drawBill(k0){
+  const svg=$('#bsvg'); if(!svg) return;
+  const W=svg.clientWidth,H=svg.clientHeight; if(!W) return;
+  const end=k0||keyOf(curKey().y,curKey().m), keys=[]; let kk=end; for(let i=0;i<25;i++){keys.unshift(kk);kk=prevKey(kk);}
+  const rows=keys.map(k=>{const b=billOf(k);if(!b)return {k,segs:[],tot:null};
+    const ns=billCo==='전체'?coSort(b.co):[billCo];
+    const segs=ns.filter(n=>b.co[n]&&b.co[n].charge!=null).map(n=>({n,v:b.co[n].charge,u:b.co[n].use}));
+    return {k,segs,tot:segs.reduce((s,x)=>s+x.v,0),live:b.live};});
+  const mx=Math.max(1,...rows.map(r=>r.tot||0));
+  const nice=v=>{const e=Math.pow(10,Math.floor(Math.log10(v)));return Math.ceil(v/e/2)*e*2;}, top=nice(mx);
+  const pad={l:W<520?40:56,r:8,t:12,b:26}, iw=W-pad.l-pad.r, ih=H-pad.t-pad.b, bw=iw/keys.length, y=v=>pad.t+ih-(v/top)*ih;
+  const lab=v=>v>=1e8?(v/1e8).toFixed(1)+'억':v>=1e4?Math.round(v/1e4).toLocaleString()+'만':v;
+  let o='';
+  for(let i=0;i<=4;i++){const v=top*i/4,yy=y(v);o+='<line x1="'+pad.l+'" x2="'+(W-pad.r)+'" y1="'+yy+'" y2="'+yy+'" stroke="currentColor" stroke-opacity=".12"/><text x="'+(pad.l-4)+'" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">'+lab(v)+'</text>';}
+  rows.forEach((r,i)=>{
+    const x=pad.l+i*bw+bw*0.15,w=bw*0.7; let acc=0;
+    r.segs.forEach((sg,j)=>{const y1=y(acc+sg.v),y0=y(acc),h=Math.max(0,y0-y1-(j?1:0));
+      if(h>0) o+='<rect x="'+x+'" y="'+y1+'" width="'+w+'" height="'+h+'" fill="'+bColor(sg.n)+'"'+(j===r.segs.length-1?' rx="2"':'')+'/>';acc+=sg.v;});
+    o+='<rect x="'+(pad.l+i*bw)+'" y="'+pad.t+'" width="'+bw+'" height="'+ih+'" fill="transparent" data-bi="'+i+'" style="cursor:pointer"/>';
+    const m=+r.k.slice(5);
+    if(m===1||i===rows.length-1||(W>=520&&m%3===1)) o+='<text x="'+(x+w/2)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="currentColor" opacity="'+(i===rows.length-1?1:.6)+'">'+(m===1?(+r.k.slice(2,4))+'년':m+'월')+'</text>';
+    if(billSel===i) o+='<rect x="'+(pad.l+i*bw+1)+'" y="'+pad.t+'" width="'+(bw-2)+'" height="'+ih+'" fill="none" stroke="currentColor" stroke-opacity=".5"/>';
+  });
+  svg.innerHTML=o;
+  const tip=$('#btip');
+  if(billSel!=null&&rows[billSel]){const r=rows[billSel];
+    tip.innerHTML=r.tot==null?'<b>'+kLabel(r.k)+'</b> · 자료 없음':'<b>'+kLabel(r.k)+'</b> · '+(billCo==='전체'?'합계 '+fmt(r.tot,0)+'원 · '+r.segs.slice().sort((a,b)=>b.v-a.v).slice(0,3).map(s=>esc(s.n)+' '+fmt(s.v,0)).join(', ')+(r.segs.length>3?' …':''):esc(billCo)+' '+fmt(r.tot,0)+'원 · '+fmt(r.segs[0]&&r.segs[0].u,1)+' kWh');}
+}
+
 function drawGdc(now){
   const svg=$('#gsvg'); if(!svg) return;
   const k=curKey(), keys=[]; for(let i=24;i>=0;i--){let y=k.y,m=k.m-i;while(m<1){m+=12;y--;}keys.push(keyOf(y,m));}
@@ -867,7 +989,7 @@ function drawGdc(now){
   svg.innerHTML=o; svg._rows=rows;
   const tip=$('#gtip'); if(gdcSel!=null&&rows[gdcSel]){const r=rows[gdcSel];tip.innerHTML='<b>'+r.kk.replace('-','년 ').replace(/^20/,'')+'월</b> · <i class="dot cg"></i>일반전기 '+(r.g!=null?fmt(r.g,0):'–')+' · <i class="dot ch"></i>냉난방 '+(r.h!=null?fmt(r.h,0):'–')+' · 합계 '+fmt((r.g||0)+(r.h||0),0)+' kWh'+(r.part?' <span class="up">(입력 중)</span>':'');}
 }
-new ResizeObserver(()=>{if($('#gsvg')&&S)drawGdc(keyOf(curKey().y,curKey().m));}).observe(document.body);
+new ResizeObserver(()=>{if($('#gsvg')&&S)drawGdc(keyOf(curKey().y,curKey().m));if($('#bsvg')&&S)drawBill(billMonth||keyOf(curKey().y,curKey().m));}).observe(document.body);
 
 /* ---------- 첫 화면 그림 ---------- */
 const sv=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
@@ -1071,6 +1193,7 @@ function waitQueue(){return new Promise((res,rej)=>{const t0=Date.now();(functio
 /* ---------- 이벤트 ---------- */
 document.addEventListener('click',e=>{
   if(noClick){e.preventDefault();return;}
+  {const bb=e.target.closest&&e.target.closest('[data-bi]');if(bb){billSel=+bb.getAttribute('data-bi');drawBill(billMonth||keyOf(curKey().y,curKey().m));return;}}
   {const gb=e.target.closest&&e.target.closest('[data-gi]');if(gb){gdcSel=+gb.getAttribute('data-gi');drawGdc(keyOf(curKey().y,curKey().m));return;}}
   if(edit&&placeNo!=null&&!e.target.closest('.spot')&&e.target.closest('.pic')){const [x,y]=pctAt(e);FLOORS[tab].spots.push([x,y,[placeNo]]);sel=FLOORS[tab].spots.length-1;placeNo=null;render();return;}
   const t=e.target.closest('button'); if(!t) return;
@@ -1082,6 +1205,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.vx){const n=+t.dataset.vx;if(srOn){try{srOn.abort();}catch(e){}srOn=null;}vbox(n,'');return;}
   if(t.dataset.phok){applyPhoto(+t.dataset.phok);return;}
   if(t.dataset.gfl){gdcFloor=t.dataset.gfl;render();return;}
+  if(t.dataset.bco){billCo=t.dataset.bco;billSel=null;render();return;}
   if(t.id==='admOut'){logout();return;}
   if(t.id==='edOn'){startEdit();return;}
   if(t.id==='valT'){showVal=!showVal;try{localStorage.setItem('meterShowVal',showVal?'1':'0');}catch(x){}render();return;}
@@ -1120,6 +1244,7 @@ document.addEventListener('input',e=>{const n=e.target.dataset&&e.target.dataset
 document.addEventListener('input',e=>{if(e.target.dataset&&(e.target.dataset.in||e.target.dataset.ov))onInput(e.target);});
 document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.in){document.querySelectorAll('.card.cur').forEach(c=>c.classList.remove('cur'));e.target.closest('.card').classList.add('cur');}});
 $('#rd').addEventListener('change',e=>setDate(e.target.value));
+document.addEventListener('change',e=>{if(e.target.id==='bmon'){billMonth=e.target.value;billSel=null;render();}});
 document.addEventListener('change',e=>{if(e.target.id==='gSkip'){try{localStorage.setItem('meterSkipGuide',e.target.checked?'1':'0');}catch(x){}}});
 load();
 }
